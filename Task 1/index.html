@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Fixed Navigation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <nav class="navbar">
+      <a class="brand" href="#home">MySite</a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="mainNav">
+        <span class="sr-only">Toggle navigation</span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <ul class="nav-links" id="mainNav">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="section hero">
+      <h1>Welcome to the Interactive Navigation Demo</h1>
+      <p>Scroll down to see the menu style change, and hover over the links to see the hover effect.</p>
+    </section>
+
+    <section id="about" class="section">
+      <h2>About</h2>
+      <p>This navigation stays fixed at the top and updates its appearance when the page scrolls.</p>
+    </section>
+
+    <section id="services" class="section">
+      <h2>Services</h2>
+      <p>Use scroll and hover interactions to create a polished user experience.</p>
+    </section>
+
+    <section id="features" class="section">
+      <h2>Features</h2>
+      <p>Responsive navigation, hover states, and a scroll-aware header create a stronger layout across devices.</p>
+    </section>
+
+    <section id="contact" class="section">
+      <h2>Contact</h2>
+      <p>Keep the navigation visible across all pages by including it in your page layout or shared template.</p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Game</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --ink: #162235;
+      --muted: #647184;
+      --line: #d8e1ec;
+      --blue: #235fa7;
+      --blue-dark: #174a84;
+      --green: #16865f;
+      --green-soft: #e8f7ef;
+      --red: #c2352a;
+      --red-soft: #fff0ed;
+      --gold: #d79a20;
+      --gold-soft: #fff8e8;
+      --shadow: 0 24px 70px rgba(23, 34, 53, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(35, 95, 167, 0.16), transparent 28rem),
+        radial-gradient(circle at 90% 82%, rgba(22, 134, 95, 0.16), transparent 26rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main { width: min(100%, 900px); }
+
+    .quiz {
+      border: 1px solid rgba(216, 225, 236, 0.92);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: clamp(20px, 4vw, 30px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(1.45rem, 4vw, 2.2rem);
+      font-weight: 850;
+      letter-spacing: 0;
+    }
+
+    .pill {
+      min-width: 108px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #edf5fb;
+      color: var(--blue);
+      font-size: 0.86rem;
+      font-weight: 850;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px clamp(20px, 4vw, 30px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(251, 253, 255, 0.76);
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 820;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-value { color: var(--ink); }
+
+    .progress-track {
+      height: 9px;
+      background: #e7edf5;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 220ms ease;
+    }
+
+    .screen {
+      display: none;
+      padding: clamp(22px, 5vw, 38px);
+    }
+
+    .screen.active {
+      display: grid;
+      gap: 22px;
+      animation: fadeUp 180ms ease both;
+    }
+
+    .intro {
+      min-height: 430px;
+      align-content: center;
+    }
+
+    .intro-copy {
+      display: grid;
+      gap: 12px;
+      max-width: 680px;
+    }
+
+    .intro-copy p {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .chips, .question-tags, .score-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip, .tag {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fbfdff;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 780;
+    }
+
+    .tag {
+      padding: 6px 9px;
+      background: #eef5fb;
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 850;
+    }
+
+    .question-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 760;
+    }
+
+    .type-badge {
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: #8a5b00;
+      font-size: 0.78rem;
+      font-weight: 850;
+    }
+
+    .question-title {
+      font-size: clamp(1.35rem, 4vw, 2rem);
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .options {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      min-height: 62px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      font-weight: 760;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .option:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(35, 95, 167, 0.34);
+      box-shadow: 0 10px 22px rgba(23, 34, 53, 0.08);
+    }
+
+    .option.selected {
+      border-color: rgba(35, 95, 167, 0.55);
+      background: #eef6ff;
+      box-shadow: inset 4px 0 0 var(--blue);
+    }
+
+    .option.correct {
+      border-color: rgba(22, 134, 95, 0.5);
+      background: var(--green-soft);
+      box-shadow: inset 4px 0 0 var(--green);
+    }
+
+    .option.wrong {
+      border-color: rgba(194, 53, 42, 0.4);
+      background: var(--red-soft);
+      box-shadow: inset 4px 0 0 var(--red);
+    }
+
+    .option.pop { animation: pop 220ms ease both; }
+    .option.shake { animation: shake 220ms ease both; }
+
+    .marker {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #a8b6c7;
+      border-radius: 50%;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .multi .marker { border-radius: 6px; }
+
+    .option.selected .marker {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .fill-box {
+      display: grid;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      min-height: 58px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.05rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(35, 95, 167, 0.54);
+      box-shadow: 0 0 0 4px rgba(35, 95, 167, 0.1);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .hint-panel {
+      display: none;
+      padding: 13px 15px;
+      border: 1px solid rgba(215, 154, 32, 0.34);
+      border-radius: 8px;
+      background: var(--gold-soft);
+      color: #7a5200;
+      font-weight: 760;
+      line-height: 1.45;
+    }
+
+    .hint-panel.show {
+      display: block;
+      animation: fadeUp 160ms ease both;
+    }
+
+    .feedback {
+      min-height: 54px;
+      display: none;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-weight: 760;
+      line-height: 1.45;
+    }
+
+    .feedback.show { display: flex; }
+    .feedback.good { background: var(--green-soft); color: var(--green); }
+    .feedback.bad { background: var(--red-soft); color: var(--red); }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    button.control {
+      min-height: 52px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 830;
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    button.control:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(23, 34, 53, 0.12);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(35, 95, 167, 0.28);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .primary:hover:not(:disabled) { background: var(--blue-dark); }
+
+    .secondary {
+      background: #eef5fb;
+      color: var(--blue);
+      border-color: #cdddeb;
+    }
+
+    .warning {
+      background: var(--gold-soft);
+      color: #815500;
+      border-color: rgba(215, 154, 32, 0.3);
+    }
+
+    .score-card {
+      display: grid;
+      place-items: center;
+      min-height: 250px;
+      gap: 12px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(35, 95, 167, 0.1), rgba(22, 134, 95, 0.1)), #fbfdff;
+    }
+
+    .score-number {
+      font-size: clamp(4rem, 12vw, 7rem);
+      font-weight: 900;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-message {
+      color: var(--muted);
+      font-weight: 760;
+    }
+
+    .review {
+      display: grid;
+      gap: 10px;
+    }
+
+    .review-item {
+      display: grid;
+      gap: 6px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .review-item strong, .review-item span { line-height: 1.45; }
+    .review-item span { color: var(--muted); }
+    .correct-review { box-shadow: inset 4px 0 0 var(--green); }
+    .wrong-review { box-shadow: inset 4px 0 0 var(--red); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pop {
+      50% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 14px; }
+
+      .header, .question-meta, .controls {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .pill { width: fit-content; }
+      .hud { padding-inline: 14px; }
+      button.control { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="quiz" aria-labelledby="appTitle">
+      <div class="header">
+        <h1 id="appTitle">Quiz Game</h1>
+        <div class="pill" id="scorePill">Score 0</div>
+      </div>
+      <div class="hud" aria-label="Quiz stats">
+        <div class="hud-item">Time <span class="hud-value" id="timeLeft">20s</span></div>
+        <div class="hud-item">Streak <span class="hud-value" id="streakValue">0</span></div>
+        <div class="hud-item">Hints <span class="hud-value" id="hintCount">2</span></div>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <section class="screen intro active" id="introScreen">
+        <div class="intro-copy">
+          <h2>Ready for a mixed-format challenge?</h2>
+          <p>Answer single choice, multi-select, true/false, and fill-in-the-blank questions. Use hints when needed, keep your streak alive, and beat the clock.</p>
+          <div class="chips" aria-label="Question types">
+            <span class="chip">Single Choice</span>
+            <span class="chip">Multi Select</span>
+            <span class="chip">Fill in the Blank</span>
+            <span class="chip">True / False</span>
+            <span class="chip">Keyboard 1-4</span>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="control primary" id="startButton" type="button">Start Quiz</button>
+        </div>
+      </section>
+
+      <section class="screen" id="questionScreen">
+        <div class="question-meta">
+          <span id="questionCounter">Question 1 of 6</span>
+          <span class="type-badge" id="typeBadge">Single Choice</span>
+        </div>
+        <div class="question-tags" id="questionTags"></div>
+        <h2 class="question-title" id="questionTitle"></h2>
+        <div id="answerArea"></div>
+        <div class="hint-panel" id="hintPanel"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="controls">
+          <button class="control secondary" id="restartButton" type="button">Restart</button>
+          <button class="control warning" id="hintButton" type="button">Use Hint</button>
+          <button class="control primary" id="submitButton" type="button" disabled>Submit Answer</button>
+        </div>
+      </section>
+
+      <section class="screen" id="resultScreen">
+        <div class="score-card">
+          <div class="score-number" id="finalScore">0/0</div>
+          <p class="score-message" id="scoreMessage"></p>
+          <div class="score-details">
+            <span class="chip" id="bestStreak">Best streak 0</span>
+            <span class="chip" id="timeBonus">Time bonus 0</span>
+          </div>
+        </div>
+        <div class="review" id="reviewList"></div>
+        <div class="controls">
+          <button class="control secondary" id="playAgainButton" type="button">Play Again</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        type: "single",
+        label: "Single Choice",
+        category: "HTML",
+        difficulty: "Easy",
+        question: "Which HTML element is used to load JavaScript into a web page?",
+        options: ["<style>", "<script>", "<link>", "<meta>"],
+        answer: [1],
+        hint: "It is named after the language you run in the browser.",
+        explanation: "The <script> element is used to embed or reference JavaScript."
+      },
+      {
+        type: "multi",
+        label: "Multi Select",
+        category: "JavaScript",
+        difficulty: "Medium",
+        question: "Which of these are valid JavaScript data types?",
+        options: ["Boolean", "String", "Blueprint", "Number"],
+        answer: [0, 1, 3],
+        hint: "Three of these are primitive types.",
+        explanation: "Boolean, String, and Number are JavaScript data types."
+      },
+      {
+        type: "fill",
+        label: "Fill in the Blank",
+        category: "CSS",
+        difficulty: "Easy",
+        question: "CSS stands for Cascading _____ Sheets.",
+        answerText: ["style", "styles"],
+        hint: "It is the word used for visual presentation.",
+        explanation: "CSS expands to Cascading Style Sheets."
+      },
+      {
+        type: "boolean",
+        label: "True / False",
+        category: "DOM",
+        difficulty: "Easy",
+        question: "The DOM lets JavaScript read and update page content.",
+        options: ["True", "False"],
+        answer: [0],
+        hint: "Think of the DOM as the page represented as objects.",
+        explanation: "The DOM is the browser's page model that JavaScript can interact with."
+      },
+      {
+        type: "single",
+        label: "Single Choice",
+        category: "CSS",
+        difficulty: "Medium",
+        question: "Which CSS declaration is commonly used to create responsive grid layouts?",
+        options: ["display: grid", "font-style: italic", "text-shadow: none", "cursor: pointer"],
+        answer: [0],
+        hint: "The answer names a layout system.",
+        explanation: "display: grid enables CSS Grid layout."
+      },
+      {
+        type: "multi",
+        label: "Multi Select",
+        category: "Accessibility",
+        difficulty: "Medium",
+        question: "Which actions improve accessibility in a quiz interface?",
+        options: ["Keyboard focus styles", "Clear button labels", "Tiny low-contrast text", "Progress feedback"],
+        answer: [0, 1, 3],
+        hint: "Pick the choices that help users understand and navigate the interface.",
+        explanation: "Focus styles, clear labels, and progress feedback all support accessibility."
+      }
+    ];
+
+    const introScreen = document.querySelector("#introScreen");
+    const questionScreen = document.querySelector("#questionScreen");
+    const resultScreen = document.querySelector("#resultScreen");
+    const scorePill = document.querySelector("#scorePill");
+    const progressBar = document.querySelector("#progressBar");
+    const timeLeft = document.querySelector("#timeLeft");
+    const streakValue = document.querySelector("#streakValue");
+    const hintCount = document.querySelector("#hintCount");
+    const questionCounter = document.querySelector("#questionCounter");
+    const typeBadge = document.querySelector("#typeBadge");
+    const questionTags = document.querySelector("#questionTags");
+    const questionTitle = document.querySelector("#questionTitle");
+    const answerArea = document.querySelector("#answerArea");
+    const hintPanel = document.querySelector("#hintPanel");
+    const feedback = document.querySelector("#feedback");
+    const submitButton = document.querySelector("#submitButton");
+    const startButton = document.querySelector("#startButton");
+    const restartButton = document.querySelector("#restartButton");
+    const hintButton = document.querySelector("#hintButton");
+    const playAgainButton = document.querySelector("#playAgainButton");
+    const finalScore = document.querySelector("#finalScore");
+    const scoreMessage = document.querySelector("#scoreMessage");
+    const bestStreak = document.querySelector("#bestStreak");
+    const timeBonus = document.querySelector("#timeBonus");
+    const reviewList = document.querySelector("#reviewList");
+
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let bestStreakValue = 0;
+    let hintsRemaining = 2;
+    let bonusSeconds = 0;
+    let locked = false;
+    let selected = [];
+    let answers = [];
+    let secondsLeft = 20;
+    let timerId = null;
+
+    function showScreen(screen) {
+      [introScreen, questionScreen, resultScreen].forEach((item) => item.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    function updateHeader() {
+      scorePill.textContent = `Score ${score}`;
+      streakValue.textContent = streak;
+      hintCount.textContent = hintsRemaining;
+      timeLeft.textContent = `${secondsLeft}s`;
+      progressBar.style.width = `${(currentIndex / questions.length) * 100}%`;
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      secondsLeft = 20;
+      updateHeader();
+      timerId = setInterval(() => {
+        secondsLeft -= 1;
+        updateHeader();
+        if (secondsLeft <= 0) {
+          submitAnswer(true);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerId);
+      timerId = null;
+    }
+
+    function normalizeText(value) {
+      return value.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function arraysMatch(first, second) {
+      return first.length === second.length && first.every((value) => second.includes(value));
+    }
+
+    function getSelectedLabels(question, values) {
+      if (question.type === "fill") return values[0] || "No answer";
+      return values.map((index) => question.options[index]).join(", ") || "No answer";
+    }
+
+    function getCorrectLabels(question) {
+      if (question.type === "fill") return question.answerText[0];
+      return question.answer.map((index) => question.options[index]).join(", ");
+    }
+
+    function renderQuestion() {
+      const question = questions[currentIndex];
+      locked = false;
+      selected = [];
+      feedback.className = "feedback";
+      feedback.textContent = "";
+      hintPanel.className = "hint-panel";
+      hintPanel.textContent = "";
+      submitButton.disabled = true;
+      submitButton.textContent = "Submit Answer";
+      hintButton.disabled = hintsRemaining === 0;
+      questionCounter.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      typeBadge.textContent = question.label;
+      questionTitle.textContent = question.question;
+      questionTags.innerHTML = "";
+      answerArea.innerHTML = "";
+
+      [question.category, question.difficulty].forEach((tagText) => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = tagText;
+        questionTags.appendChild(tag);
+      });
+
+      if (question.type === "fill") {
+        const box = document.createElement("div");
+        const input = document.createElement("input");
+        const hint = document.createElement("span");
+        box.className = "fill-box";
+        input.type = "text";
+        input.autocomplete = "off";
+        input.placeholder = "Type your answer";
+        hint.className = "hint";
+        hint.textContent = "Press Enter or use Submit Answer when you are ready.";
+        box.append(input, hint);
+        answerArea.appendChild(box);
+        input.focus();
+        input.addEventListener("input", () => {
+          selected = [input.value];
+          submitButton.disabled = input.value.trim() === "";
+        });
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !submitButton.disabled) submitAnswer(false);
+        });
+        startTimer();
+        return;
+      }
+
+      const options = document.createElement("div");
+      options.className = `options ${question.type === "multi" ? "multi" : ""}`;
+
+      question.options.forEach((option, index) => {
+        const item = document.createElement("button");
+        const marker = document.createElement("span");
+        const label = document.createElement("span");
+        item.className = "option";
+        item.type = "button";
+        marker.className = "marker";
+        marker.textContent = String.fromCharCode(65 + index);
+        label.textContent = option;
+        item.append(marker, label);
+        item.addEventListener("click", () => toggleOption(index, item));
+        options.appendChild(item);
+      });
+
+      answerArea.appendChild(options);
+      startTimer();
+    }
+
+    function toggleOption(index, item) {
+      const question = questions[currentIndex];
+      if (locked) return;
+
+      if (question.type === "multi") {
+        selected = selected.includes(index)
+          ? selected.filter((value) => value !== index)
+          : [...selected, index];
+        item.classList.toggle("selected");
+      } else {
+        selected = [index];
+        answerArea.querySelectorAll(".option").forEach((option) => option.classList.remove("selected"));
+        item.classList.add("selected");
+      }
+
+      submitButton.disabled = selected.length === 0;
+    }
+
+    function useHint() {
+      if (locked || hintsRemaining === 0) return;
+      const question = questions[currentIndex];
+      hintsRemaining -= 1;
+      hintPanel.textContent = question.hint;
+      hintPanel.className = "hint-panel show";
+      hintButton.disabled = true;
+      updateHeader();
+    }
+
+    function submitAnswer(timedOut = false) {
+      const question = questions[currentIndex];
+      if (locked) {
+        goNext();
+        return;
+      }
+
+      stopTimer();
+      let isCorrect = false;
+      let submitted = [...selected];
+
+      if (!timedOut && question.type === "fill") {
+        const answer = normalizeText(selected[0] || "");
+        isCorrect = question.answerText.some((value) => normalizeText(value) === answer);
+      } else if (!timedOut) {
+        submitted = [...selected].sort((a, b) => a - b);
+        isCorrect = arraysMatch(submitted, question.answer);
+      }
+
+      if (question.type !== "fill") {
+        answerArea.querySelectorAll(".option").forEach((option, index) => {
+          if (question.answer.includes(index)) option.classList.add("correct", "pop");
+          if (selected.includes(index) && !question.answer.includes(index)) option.classList.add("wrong", "shake");
+          option.disabled = true;
+        });
+      }
+
+      if (isCorrect) {
+        score += 1;
+        streak += 1;
+        bonusSeconds += secondsLeft;
+      } else {
+        streak = 0;
+      }
+
+      bestStreakValue = Math.max(bestStreakValue, streak);
+      locked = true;
+      answers.push({ question, submitted: timedOut ? [] : submitted, isCorrect, timedOut });
+      feedback.className = `feedback show ${isCorrect ? "good" : "bad"}`;
+      feedback.textContent = `${timedOut ? "Time ran out." : isCorrect ? "Correct." : "Not quite."} ${question.explanation}`;
+      submitButton.textContent = currentIndex === questions.length - 1 ? "See Results" : "Next Question";
+      submitButton.disabled = false;
+      hintButton.disabled = true;
+      updateHeader();
+    }
+
+    function goNext() {
+      currentIndex += 1;
+      if (currentIndex >= questions.length) {
+        showResults();
+        return;
+      }
+      renderQuestion();
+      updateHeader();
+    }
+
+    function showResults() {
+      stopTimer();
+      progressBar.style.width = "100%";
+      finalScore.textContent = `${score}/${questions.length}`;
+      scoreMessage.textContent = score === questions.length
+        ? "Perfect score. That was crisp."
+        : score >= Math.ceil(questions.length * 0.7)
+          ? "Strong result. A quick review will lock it in."
+          : "Good attempt. Review the answers and try again.";
+      bestStreak.textContent = `Best streak ${bestStreakValue}`;
+      timeBonus.textContent = `Time bonus ${bonusSeconds}`;
+
+      reviewList.innerHTML = "";
+      answers.forEach((entry, index) => {
+        const item = document.createElement("div");
+        const question = document.createElement("strong");
+        const selectedAnswer = document.createElement("span");
+        const correctAnswer = document.createElement("span");
+        item.className = `review-item ${entry.isCorrect ? "correct-review" : "wrong-review"}`;
+        question.textContent = `${index + 1}. ${entry.question.question}`;
+        selectedAnswer.textContent = `Your answer: ${entry.timedOut ? "Timed out" : getSelectedLabels(entry.question, entry.submitted)}`;
+        correctAnswer.textContent = `Correct answer: ${getCorrectLabels(entry.question)}`;
+        item.append(question, selectedAnswer, correctAnswer);
+        reviewList.appendChild(item);
+      });
+
+      showScreen(resultScreen);
+    }
+
+    function startQuiz() {
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      bestStreakValue = 0;
+      hintsRemaining = 2;
+      bonusSeconds = 0;
+      locked = false;
+      selected = [];
+      answers = [];
+      showScreen(questionScreen);
+      renderQuestion();
+      updateHeader();
+    }
+
+    startButton.addEventListener("click", startQuiz);
+    restartButton.addEventListener("click", startQuiz);
+    playAgainButton.addEventListener("click", startQuiz);
+    hintButton.addEventListener("click", useHint);
+    submitButton.addEventListener("click", () => submitAnswer(false));
+
+    window.addEventListener("keydown", (event) => {
+      if (!questionScreen.classList.contains("active") || locked || event.target.matches("input")) return;
+      const keyNumber = Number(event.key);
+      if (keyNumber >= 1 && keyNumber <= 4) {
+        const option = answerArea.querySelectorAll(".option")[keyNumber - 1];
+        if (option) option.click();
+      }
+      if (event.key === "Enter" && !submitButton.disabled) submitAnswer(false);
+      if (event.key.toLowerCase() === "h" && !hintButton.disabled) useHint();
+    });
+
+    updateHeader();
+  </script>
+</body>
+</html>
